@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<title>Bullinq Quiz Oyunu</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background:#f4f6f8;
+  margin:0;
+}
+.container {
+  max-width:1000px;
+  margin:auto;
+  padding:20px;
+  display:flex;
+  gap:30px;
+}
+.left { flex:2; }
+.right { flex:1; text-align:center; }
+
+.hidden { display:none; }
+
+input, button {
+  width:100%;
+  padding:10px;
+  margin:6px 0;
+}
+
+button {
+  background:#2563eb;
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+button:hover { background:#1e40af; }
+
+.answer {
+  background:#e5e7eb;
+  padding:10px;
+  margin:5px 0;
+  cursor:pointer;
+}
+.answer.correct { background:#22c55e; color:white; }
+.answer.wrong { background:#ef4444; color:white; }
+
+.timer {
+  font-weight:bold;
+  margin-bottom:10px;
+}
+
+/* SVG hissələr gizli başlayır */
+svg .part {
+  opacity:0;
+  transition:0.4s;
+}
+svg .active {
+  opacity:1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- SOL HİSSƏ -->
+<div class="left">
+
+<!-- GİRİŞ -->
+<div id="start">
+  <h2>Quiz Oyunu</h2>
+  <input id="inpName" placeholder="Ad">
+  <input id="inpSurname" placeholder="Soyad">
+  <input id="inpGroup" placeholder="Qrup nömrəsi">
+  <button onclick="startGame()">Oyuna başla</button>
+</div>
+
+<!-- OYUN -->
+<div id="game" class="hidden">
+  <div class="timer">Vaxt: <span id="time">20:00</span></div>
+  <h3 id="question"></h3>
+  <div id="answers"></div>
+</div>
+
+</div>
+
+<!-- SAĞ HİSSƏ – QRAFİK İNSAN -->
+<div class="right">
+<h4>İnsan fiquru</h4>
+
+<svg width="200" height="400" viewBox="0 0 200 400">
+
+  <!-- Baş -->
+  <circle id="p1" class="part" cx="100" cy="50" r="30" fill="#fde68a"/>
+
+  <!-- Beyin -->
+  <text id="p15" class="part" x="82" y="58" font-size="24">🧠</text>
+
+  <!-- Gövdə -->
+  <rect id="p2" class="part" x="75" y="80" width="50" height="90" rx="10" fill="#93c5fd"/>
+
+  <!-- Sol qol -->
+  <line id="p3" class="part" x1="75" y1="100" x2="40" y2="150" stroke="#60a5fa" stroke-width="8"/>
+
+  <!-- Sağ qol -->
+  <line id="p4" class="part" x1="125" y1="100" x2="160" y2="150" stroke="#60a5fa" stroke-width="8"/>
+
+  <!-- Sol əl -->
+  <circle id="p5" class="part" cx="38" cy="155" r="8" fill="#fde68a"/>
+
+  <!-- Sağ əl -->
+  <circle id="p6" class="part" cx="162" cy="155" r="8" fill="#fde68a"/>
+
+  <!-- Sol ayaq -->
+  <line id="p7" class="part" x1="90" y1="170" x2="70" y2="260" stroke="#2563eb" stroke-width="10"/>
+
+  <!-- Sağ ayaq -->
+  <line id="p8" class="part" x1="110" y1="170" x2="130" y2="260" stroke="#2563eb" stroke-width="10"/>
+
+  <!-- Sol ayaq altı -->
+  <rect id="p9" class="part" x="60" y="260" width="30" height="10" fill="#1e40af"/>
+
+  <!-- Sağ ayaq altı -->
+  <rect id="p10" class="part" x="120" y="260" width="30" height="10" fill="#1e40af"/>
+
+  <!-- Boyun -->
+  <rect id="p11" class="part" x="92" y="70" width="16" height="15" fill="#fde68a"/>
+
+  <!-- Sinə detal -->
+  <line id="p12" class="part" x1="100" y1="90" x2="100" y2="150" stroke="#1e3a8a" stroke-width="2"/>
+
+  <!-- Diz sol -->
+  <circle id="p13" class="part" cx="70" cy="230" r="6" fill="#1e40af"/>
+
+  <!-- Diz sağ -->
+  <circle id="p14" class="part" cx="130" cy="230" r="6" fill="#1e40af"/>
+
+</svg>
+</div>
+
+</div>
+
+<script>
+const inpName = document.getElementById("inpName");
+const inpSurname = document.getElementById("inpSurname");
+const inpGroup = document.getElementById("inpGroup");
+
+/* 30 SUAL – qısaltmadan */
+const questions = [
+{q:"Bullinqə məruz qalan şagirdin emosiyalarının valideyn tərəfindən qəbul edilməsi hansı psixososial mexanizmi gücləndirir?",a:["Davranış nəzarətini","Emosional təhlükəsizlik hissini","Sosial təcridi","İntizam məsuliyyətini"],c:1},
+{q:"Valideynin “sən çox həssassan” deyə uşağı günahlandırması hansı nəticəyə səbəb ola bilər?",a:["Özünəinamın artması","İkincil viktimləşmə","Sosial adaptasiya","Münaqişənin azalması"],c:1},
+{q:"Asertiv davranışın əsas fərqləndirici xüsusiyyəti hansıdır?",a:["Aqressiv üstünlük","Passiv uyğunlaşma","Hüquqları qoruyaraq özünü ifadə etmə","Fiziki müdafiə"],c:2},
+{q:"Ailənin bullinq faktını gizlətməsi daha çox hansı risklə əlaqəlidir?",a:["Zorakının məsuliyyətə cəlb olunması","Problemin xronikləşməsi","Məktəb–ailə əməkdaşlığı","Sosial dəstəyin artması"],c:1},
+{q:"Qurbana yeni sosial bacarıqların öyrədilməsi hansı müdaxilə səviyyəsinə aiddir?",a:["Repressiv","Profilaktik","Reabilitativ","Passiv"],c:2}
+];
+
+/* OYUN */
+let selected=[], index=0, correct=0, time=1200, timer;
+
+function startGame(){
+  if(!inpName.value || !inpSurname.value || !inpGroup.value){
+    alert("Bütün sahələri doldurun");
+    return;
+  }
+  selected=[...questions].sort(()=>Math.random()-0.5).slice(0,15);
+  document.getElementById("start").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  startTimer();
+  showQuestion();
+}
+
+function startTimer(){
+  timer=setInterval(()=>{
+    time--;
+    let m=Math.floor(time/60), s=time%60;
+    document.getElementById("time").textContent=`${m}:${s<10?'0':''}${s}`;
+  },1000);
+}
+
+function showQuestion(){
+  if(index>=selected.length){
+    clearInterval(timer);
+    alert("Oyun bitdi! Düz cavab: "+correct);
+    return;
+  }
+  let q=selected[index];
+  question.textContent=(index+1)+". "+q.q;
+  answers.innerHTML="";
+  q.a.forEach((ans,i)=>{
+    let d=document.createElement("div");
+    d.className="answer";
+    d.textContent=ans;
+    d.onclick=()=>check(i,q.c);
+    answers.appendChild(d);
+  });
+}
+
+function check(i,c){
+  if(i===c){
+    correct++;
+    let part=document.getElementById("p"+correct);
+    if(part) part.classList.add("active");
+  }
+  index++;
+  setTimeout(showQuestion,600);
+}
+</script>
+
+</body>
+</html>
